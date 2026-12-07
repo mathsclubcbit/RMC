@@ -42,11 +42,21 @@ export interface CertificateTemplate {
   templateId: string;
   /** Display name */
   name: string;
+  /** Output format ('png' for Sharp/SVG templates, 'pdf' for PDF overlay templates) */
+  outputFormat?: 'png' | 'pdf';
   /** Path to background PNG (relative to public/) */
   backgroundImage: string;
+  /** Path to background PDF (relative to public/) when outputFormat === 'pdf' */
+  backgroundPdf?: string;
+  /** Target Google Drive subfolder name for uploads (defaults to 'Certificates') */
+  driveFolderName?: string;
+  /** Default event name pre-filled in Admin UI */
+  defaultEventName?: string;
+  /** Default event dates pre-filled in Admin UI */
+  defaultEventDates?: string;
   /**
    * Body text template with {{placeholder}} variables.
-   * This is the main paragraph rendered onto the certificate.
+   * For PDF templates, **segment** markers wrap bold spans.
    */
   bodyTemplate: string;
   /** Body text rendering config */
@@ -64,6 +74,16 @@ export interface CertificateTemplate {
   fields?: CertificateFieldConfig[];
   /** QR code placement */
   qr: QRPlacementConfig;
+  /** PDF-specific layout overrides (points from page bottom-left) */
+  pdfLayout?: {
+    bodyTopRatio?: number;
+    bodyMaxWidth?: number;
+    fontSize?: number;
+    lineHeight?: number;
+    qrOffsetX?: number;
+    qrOffsetY?: number;
+    qrSize?: number;
+  };
 }
 
 /** Status of a certificate */

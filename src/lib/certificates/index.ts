@@ -7,6 +7,10 @@ export {
   QR_COLOR_PALETTE,
   QR_SIZES,
 } from './generator';
+export {
+  generateCertificatePdf,
+  getPdfCertificateFileName,
+} from './pdf-generator';
 export { generateCertificateQR, generateCertificateQRBuffer, getVerificationUrl } from './qr';
 export { getCertificateRollNumber } from './fields';
 export {

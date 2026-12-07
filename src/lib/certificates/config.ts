@@ -45,6 +45,48 @@ export const CERTIFICATE_TEMPLATES: Record<string, CertificateTemplate> = {
     },
   },
 
+  // ── E-Quiz Certificate of Appreciation (PDF Overlay) ───────
+  'equiz-certificate': {
+    templateId: 'equiz-certificate',
+    name: 'E-Quiz - Certificate of Appreciation',
+    outputFormat: 'pdf',
+    backgroundImage: '',
+    backgroundPdf: '/certificates/templates/equiz-certificate.pdf',
+    driveFolderName: 'Equiz_Appreciation_Certificates',
+    defaultEventName: 'National Level E-Quiz',
+    defaultEventDates: '30th October 2026 to 6th November 2026',
+
+    bodyTemplate:
+      'This is to certify that **{{participantName}}**, of **{{organization}}**, has successfully qualified in the **{{eventName}}** competition in Mathematics organized by **Ramanujan Maths Club** of CBIT, Department of Mathematics, Gandipet, Hyderabad, held from {{eventDates}}, with a score of **{{score}}**. We appreciate your efforts.',
+
+    body: {
+      x: 421,
+      y: 356,
+      maxWidth: 660,
+      fontSize: 17.5,
+      fontFamily: 'serif',
+      color: '#1a2436',
+      lineHeight: 1.45,
+      align: 'center',
+    },
+
+    qr: {
+      x: 124,
+      y: 149,
+      size: 76,
+    },
+
+    pdfLayout: {
+      bodyTopRatio: 0.59,
+      bodyMaxWidth: 660,
+      fontSize: 17.5,
+      lineHeight: 25.5,
+      qrOffsetX: 86.5,
+      qrOffsetY: 111.0,
+      qrSize: 76.0,
+    },
+  },
+
   // ── Example: Workshop Completion Certificate ───────────────
   // Uncomment and adjust when you have the template PNG ready
   //
@@ -80,10 +122,21 @@ export function getTemplate(templateId: string): CertificateTemplate {
 /**
  * List all available template IDs and names.
  */
-export function listTemplates(): { templateId: string; name: string }[] {
+export function listTemplates(): {
+  templateId: string;
+  name: string;
+  outputFormat: 'png' | 'pdf';
+  defaultEventName?: string;
+  defaultEventDates?: string;
+  driveFolderName?: string;
+}[] {
   return Object.values(CERTIFICATE_TEMPLATES).map((t) => ({
     templateId: t.templateId,
     name: t.name,
+    outputFormat: t.outputFormat || 'png',
+    defaultEventName: t.defaultEventName,
+    defaultEventDates: t.defaultEventDates,
+    driveFolderName: t.driveFolderName,
   }));
 }
 

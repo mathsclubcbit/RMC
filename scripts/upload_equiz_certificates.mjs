@@ -79,12 +79,15 @@ async function getOrCreateFolder(drive, folderName, parentId) {
 
 async function main() {
   const input = arg('--input', 'output/pdf/equiz/manifest.json');
+  const explicitFolderName = process.argv.includes('--folder-name');
   const folderName = arg('--folder-name', DEFAULT_FOLDER_NAME);
   const parentId = arg(
     '--parent-folder-id',
     process.env.GOOGLE_EQUIZ_DRIVE_PARENT_ID || process.env.GOOGLE_DRIVE_FOLDER_ID || ''
   );
-  const existingFolderId = process.env.GOOGLE_EQUIZ_DRIVE_FOLDER_ID || '';
+  const existingFolderId = explicitFolderName
+    ? ''
+    : (process.env.GOOGLE_EQUIZ_DRIVE_FOLDER_ID || '');
   const dryRun = process.argv.includes('--dry-run');
 
   if (!parentId && !existingFolderId) {
@@ -153,6 +156,10 @@ async function main() {
     }
     await fs.writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
     console.log(`[E-Quiz Drive] processed ${Math.min(start + batchSize, pending.length)}/${pending.length}`);
+    if (batch.some((r) => /storage quota/i.test(r.error || ''))) {
+      console.error('[E-Quiz Drive] Aborting early: Service Account has no Drive storage quota. Refresh GOOGLE_REFRESH_TOKEN first.');
+      break;
+    }
   }
 
   console.log(JSON.stringify({ folderId, folderName, uploaded, skipped, failed: failures.length, failures }, null, 2));

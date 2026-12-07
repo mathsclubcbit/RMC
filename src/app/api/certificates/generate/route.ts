@@ -8,11 +8,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   generateCertificateImage,
+  generateCertificatePdf,
   generateCertificateId,
   createCertificateRecord,
   getTemplate,
   getVerificationUrl,
   getCertificateFileName,
+  getPdfCertificateFileName,
 } from '@/lib/certificates';
 import { uploadToDrive, getOrCreateFolder } from '@/lib/google';
 import { uploadCertificateToCloudinary } from '@/lib/certificates/cloudinary';
@@ -31,14 +33,17 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate template exists
+    let template;
     try {
-      getTemplate(body.templateId);
+      template = getTemplate(body.templateId);
     } catch {
       return NextResponse.json(
         { error: `Template "${body.templateId}" not found` },
         { status: 404 }
       );
     }
+
+    const isPdf = template.outputFormat === 'pdf';
 
     // Generate unique cert ID
     const certId = generateCertificateId();
@@ -56,12 +61,16 @@ export async function POST(request: NextRequest) {
       ...(body.extraFields || {}),
     };
 
-    // Generate the certificate image
-    const imageBuffer = await generateCertificateImage(
-      body.templateId,
-      data,
-      certId
-    );
+    const rollNo = (body as any).rollNo || body.extraFields?.rollNo || body.extraFields?.roll;
+    const fileName = isPdf
+      ? getPdfCertificateFileName(body.participantName)
+      : getCertificateFileName(body.participantName, rollNo, certId);
+    const mimeType = isPdf ? 'application/pdf' : 'image/png';
+
+    // Generate the certificate buffer (PDF or PNG)
+    const fileBuffer = isPdf
+      ? await generateCertificatePdf(body.templateId, data, certId)
+      : await generateCertificateImage(body.templateId, data, certId);
 
     // Upload to Google Drive (optional / best-effort)
     const driveFolderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
@@ -69,12 +78,11 @@ export async function POST(request: NextRequest) {
 
     if (driveFolderId) {
       try {
-        const certFolderId = await getOrCreateFolder('Certificates', driveFolderId);
-        const rollNo = (body as any).rollNo || body.extraFields?.rollNo || body.extraFields?.roll;
-        const fileName = getCertificateFileName(body.participantName, rollNo, certId);
+        const targetFolderName = template.driveFolderName || 'Certificates';
+        const certFolderId = await getOrCreateFolder(targetFolderName, driveFolderId);
         const driveFile = await uploadToDrive(
-          Buffer.from(imageBuffer),
-          'image/png',
+          Buffer.from(fileBuffer),
+          mimeType,
           fileName,
           certFolderId
         );
@@ -84,11 +92,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Fallback 1: Cloudinary Upload (permanent CDN image URL, bypasses Google Drive quota issues)
-    if (!certificateUrl) {
-      const rollNo = (body as any).rollNo || body.extraFields?.rollNo || body.extraFields?.roll;
-      const fileName = getCertificateFileName(body.participantName, rollNo, certId);
-      const cdnUrl = await uploadCertificateToCloudinary(Buffer.from(imageBuffer), fileName);
+    // Fallback 1: Cloudinary Upload (PNG only)
+    if (!certificateUrl && !isPdf) {
+      const cdnUrl = await uploadCertificateToCloudinary(Buffer.from(fileBuffer), fileName);
       if (cdnUrl) {
         certificateUrl = cdnUrl;
       }
@@ -109,11 +115,15 @@ export async function POST(request: NextRequest) {
       eventName: body.eventName,
       dateIssued: new Date().toISOString(),
       status: 'ACTIVE',
-      extraFields: body.extraFields || {},
+      extraFields: {
+        ...(body.extraFields || {}),
+        filename: fileName,
+      },
       certificateUrl,
-      issuedBy: body.issuedBy || 'RMC Admin',
+      issuedBy: body.issuedBy || 'Ramanujan Maths Club, CBIT',
       verifiedCount: 0,
       lastVerifiedAt: '',
+      mailStatus: '0',
     };
 
     const targetSheetId = (body as any).targetSheetId;
@@ -121,6 +131,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      outputFormat: isPdf ? 'pdf' : 'png',
+      fileName,
       certificateId: certId,
       verificationUrl: getVerificationUrl(certId),
       certificateUrl,

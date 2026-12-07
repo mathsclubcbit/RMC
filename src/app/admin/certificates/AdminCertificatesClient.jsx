@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   Mail,
 } from "lucide-react";
+import { listTemplates } from "@/lib/certificates/config";
 import CertificateMailerPanel from "./CertificateMailerPanel";
 
 // 10 Curated Colors for QR code & border
@@ -107,7 +108,12 @@ export default function AdminCertificatesClient({
   const [email, setEmail] = useState("adithya@example.com");
   const [eventName, setEventName] = useState("Maths Premier League (MPL)");
   const [college, setCollege] = useState("CBIT (A)");
+  const [score, setScore] = useState("100");
   const [eventDates, setEventDates] = useState("25 September to 27 September 2026");
+
+  const availableTemplates = listTemplates();
+  const selectedTemplate = availableTemplates.find((t) => t.templateId === templateId);
+  const isPdfTemplate = selectedTemplate?.outputFormat === "pdf";
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [genResult, setGenResult] = useState(null);
@@ -293,6 +299,8 @@ export default function AdminCertificatesClient({
     try {
       const extraMap = {
         college: college.trim(),
+        organization: college.trim(),
+        score: score.trim(),
         rollNo: rollNo.trim(),
         eventDates: eventDates.trim(),
       };
@@ -795,6 +803,8 @@ export default function AdminCertificatesClient({
                   </select>
                 </div>
               </div>
+                </>
+              )}
 
               {/* Event Details */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-white/5">
@@ -929,6 +939,8 @@ export default function AdminCertificatesClient({
                   </select>
                 </div>
               </div>
+                </>
+              )}
 
               {/* Destination Sheet Setting (Where to save Certificates) */}
               <div className="pt-4 border-t border-white/5">
@@ -1119,13 +1131,28 @@ export default function AdminCertificatesClient({
                 </label>
                 <select
                   value={templateId}
-                  onChange={(e) => setTemplateId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setTemplateId(nextId);
+                    const nextTpl = availableTemplates.find((t) => t.templateId === nextId);
+                    if (nextTpl?.defaultEventName) setEventName(nextTpl.defaultEventName);
+                    else if (nextId === "mpl-participation") setEventName("Maths Premier League (MPL)");
+                    if (nextTpl?.defaultEventDates) setEventDates(nextTpl.defaultEventDates);
+                    else if (nextId === "mpl-participation") setEventDates("25 September to 27 September 2026");
+                  }}
                   className="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-teal-400"
                 >
-                  <option value="mpl-participation">MPL - Certificate of Participation (mpl-participation)</option>
+                  {availableTemplates.map((t) => (
+                    <option key={t.templateId} value={t.templateId}>
+                      {t.name} ({t.templateId}) [{t.outputFormat.toUpperCase()}]
+                    </option>
+                  ))}
                 </select>
               </div>
 
+              {/* Typography & QR Styling (PNG Templates Only) */}
+              {!isPdfTemplate && (
+                <>
               {/* Typography & Canva Font Size */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
@@ -1224,6 +1251,8 @@ export default function AdminCertificatesClient({
                   </select>
                 </div>
               </div>
+                </>
+              )}
 
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-white/50 mb-1.5">
@@ -1240,27 +1269,42 @@ export default function AdminCertificatesClient({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-teal-300 mb-1.5">
-                    Roll Number (For File Naming: Name_RollNo)
-                  </label>
-                  <input
-                    type="text"
-                    value={rollNo}
-                    onChange={(e) => setRollNo(e.target.value)}
-                    placeholder="160122733001"
-                    className="w-full bg-black/50 border border-teal-500/30 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-teal-400 font-mono"
-                  />
-                </div>
+                {isPdfTemplate ? (
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-teal-300 mb-1.5">
+                      Percentage Score (e.g. 100 or 95%)
+                    </label>
+                    <input
+                      type="text"
+                      value={score}
+                      onChange={(e) => setScore(e.target.value)}
+                      placeholder="100"
+                      className="w-full bg-black/50 border border-teal-500/30 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-teal-400 font-mono"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-mono uppercase tracking-wider text-teal-300 mb-1.5">
+                      Roll Number (For File Naming: Name_RollNo)
+                    </label>
+                    <input
+                      type="text"
+                      value={rollNo}
+                      onChange={(e) => setRollNo(e.target.value)}
+                      placeholder="160122733001"
+                      className="w-full bg-black/50 border border-teal-500/30 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-teal-400 font-mono"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-mono uppercase tracking-wider text-white/50 mb-1.5">
-                    College / Institution
+                    College / Organization
                   </label>
                   <input
                     type="text"
                     value={college}
                     onChange={(e) => setCollege(e.target.value)}
-                    placeholder="CBIT (A)"
+                    placeholder="Chaitanya Bharathi Institute of Technology, Hyderabad"
                     className="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-teal-400"
                   />
                 </div>
@@ -1364,26 +1408,45 @@ export default function AdminCertificatesClient({
                     className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm border border-white/15 transition"
                   >
                     <Download className="w-4 h-4" />
-                    Download PNG
+                    Download {genResult.outputFormat === "pdf" ? "PDF" : "PNG"}
                   </a>
+                  {genResult.certificateUrl && (
+                    <a
+                      href={genResult.certificateUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="sm:col-span-2 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 font-semibold text-xs border border-blue-500/30 transition"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Open Uploaded Drive Link
+                    </a>
+                  )}
                 </div>
 
-                {/* Live Certificate Image Preview */}
+                {/* Live Certificate Preview */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-xs font-mono uppercase tracking-wider text-white/50">
                       Live Certificate Preview
                     </h3>
                     <span className="text-[11px] text-teal-400 font-mono">
-                      File: {participantName.replace(/\s+/g, "_")}_{rollNo || "cert"}.png
+                      File: {genResult.fileName || `${participantName.replace(/\s+/g, "_")}_${rollNo || "cert"}.png`}
                     </span>
                   </div>
                   <div className="rounded-2xl overflow-hidden border border-white/15 bg-black/40 shadow-2xl relative aspect-[2000/1414]">
-                    <img
-                      src={`/api/certificates/${genResult.certificateId}/download?t=${Date.now()}`}
-                      alt="Certificate Preview"
-                      className="w-full h-full object-contain"
-                    />
+                    {genResult.outputFormat === "pdf" ? (
+                      <iframe
+                        title="Certificate PDF Preview"
+                        src={`/api/certificates/${genResult.certificateId}/download?t=${Date.now()}`}
+                        className="w-full h-full bg-white"
+                      />
+                    ) : (
+                      <img
+                        src={`/api/certificates/${genResult.certificateId}/download?t=${Date.now()}`}
+                        alt="Certificate Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    )}
                   </div>
                 </div>
               </div>
