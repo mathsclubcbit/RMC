@@ -16,6 +16,8 @@ export {
   batchCreateCertificateRecords,
   getCertificateById,
   getAllCertificates,
+  getAllCertificateRows,
+  batchUpdateCertificateMailStatus,
   updateCertificateUrl,
   recordVerification,
   revokeCertificate,

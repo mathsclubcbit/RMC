@@ -95,6 +95,14 @@ export interface CertificateRecord {
   verifiedCount: number;
   /** Last verification timestamp */
   lastVerifiedAt: string;
+  /** Mail dispatch status in sheet: '0' = pending, '1' = sent, '-1' = failed, 'SENDING' = locked */
+  mailStatus?: string;
+}
+
+/** A certificate record paired with its 1-based row number in the Google Sheet */
+export interface CertificateSheetRow {
+  rowNumber: number;
+  record: CertificateRecord;
 }
 
 /** Payload for generating a certificate */

@@ -14,6 +14,7 @@ const HEADERS = [
   'Certificate ID', 'Template Name', 'Participant Name', 'Email',
   'Event Name', 'Date Issued', 'Status', 'Extra Fields',
   'Certificate URL', 'Issued By', 'Verified Count', 'Last Verified At',
+  'mail_status',
 ];
 
 function arg(name, fallback = '') {
@@ -79,12 +80,12 @@ async function main() {
   if (!exists) {
     await sheets.spreadsheets.batchUpdate({
       spreadsheetId,
-      requestBody: { requests: [{ addSheet: { properties: { title: tab, gridProperties: { rowCount: 2000, columnCount: 12 } } } }] },
+      requestBody: { requests: [{ addSheet: { properties: { title: tab, gridProperties: { rowCount: 2000, columnCount: 13 } } } }] },
     });
   }
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `${tab}!A1:L1`,
+    range: `${tab}!A1:M1`,
     valueInputOption: 'USER_ENTERED',
     requestBody: { values: [HEADERS] },
   });
@@ -106,6 +107,7 @@ async function main() {
       item.issued_by || 'Ramanujan Maths Club, CBIT',
       '0',
       '',
+      '0',
     ]);
     await sheets.spreadsheets.values.append({
       spreadsheetId,
