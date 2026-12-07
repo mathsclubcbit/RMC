@@ -24,6 +24,7 @@
 /output/pdf/
 /tmp/pdfs/
 /public/certificates/generated/
+/public/certificates/templates/*.xlsx
 
 # misc
 .DS_Store

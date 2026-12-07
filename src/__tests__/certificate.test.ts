@@ -3,6 +3,10 @@ import { generateCertificateId } from '@/lib/certificates/sheets';
 import { getVerificationUrl } from '@/lib/certificates/qr';
 import { getTemplate, CERTIFICATE_TEMPLATES } from '@/lib/certificates/config';
 import { generateCertificateImage } from '@/lib/certificates/generator';
+import {
+  generateCertificatePdf,
+  getPdfCertificateFileName,
+} from '@/lib/certificates/pdf-generator';
 import { getCertificateRollNumber } from '@/lib/certificates/fields';
 
 describe('Certificate Generation and Verification Engine', () => {
@@ -49,6 +53,27 @@ describe('Certificate Generation and Verification Engine', () => {
     expect(buffer.length).toBeGreaterThan(10000); // Valid PNG buffer
     const fs = await import('fs');
     fs.writeFileSync('public/certificates/sample-generated.png', buffer);
+  }, 15000);
+
+  it('should render an E-Quiz PDF certificate buffer with QR and rich text', async () => {
+    const certId = generateCertificateId();
+    expect(getPdfCertificateFileName('Asha Rao')).toBe('Asha Rao.pdf');
+
+    const pdfBuffer = await generateCertificatePdf(
+      'equiz-certificate',
+      {
+        participantName: 'Asha Rao',
+        organization: 'Chaitanya Bharathi Institute of Technology, Hyderabad',
+        eventName: 'National Level E-Quiz',
+        eventDates: '30th October 2026 to 6th November 2026',
+        score: '100',
+      },
+      certId
+    );
+
+    expect(pdfBuffer).toBeDefined();
+    expect(pdfBuffer.subarray(0, 4).toString()).toBe('%PDF');
+    expect(pdfBuffer.length).toBeGreaterThan(20000);
   }, 15000);
 });
 

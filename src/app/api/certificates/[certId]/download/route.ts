@@ -9,7 +9,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   getCertificateById,
   generateCertificateImage,
+  generateCertificatePdf,
   getCertificateFileName,
+  getPdfCertificateFileName,
+  getTemplate,
 } from '@/lib/certificates';
 
 export async function GET(
@@ -28,6 +31,9 @@ export async function GET(
       return NextResponse.json({ error: 'Certificate not found' }, { status: 404 });
     }
 
+    const template = getTemplate(cert.templateName);
+    const isPdf = template.outputFormat === 'pdf';
+
     // Build data map from the record
     const data: Record<string, string> = {
       participantName: cert.participantName,
@@ -35,7 +41,23 @@ export async function GET(
       ...cert.extraFields,
     };
 
-    // Regenerate the image
+    if (isPdf) {
+      const pdfBuffer = await generateCertificatePdf(
+        cert.templateName,
+        data,
+        cert.certificateId
+      );
+      const filename = getPdfCertificateFileName(cert.participantName);
+      return new NextResponse(new Uint8Array(pdfBuffer), {
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `inline; filename="${filename}"`,
+          'Cache-Control': 'public, max-age=86400',
+        },
+      });
+    }
+
+    // Regenerate the PNG image
     const imageBuffer = await generateCertificateImage(
       cert.templateName,
       data,
