@@ -21,7 +21,9 @@ import {
   Sliders,
   Key,
   ShieldCheck,
+  Mail,
 } from "lucide-react";
+import CertificateMailerPanel from "./CertificateMailerPanel";
 
 // 10 Curated Colors for QR code & border
 const QR_COLORS = [
@@ -477,6 +479,17 @@ export default function AdminCertificatesClient({
           >
             <QrCode className="w-4 h-4" />
             Verify Checker
+          </button>
+          <button
+            onClick={() => setActiveTab("mail")}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+              activeTab === "mail"
+                ? "bg-teal-500 text-black shadow-lg"
+                : "text-white/70 hover:text-white"
+            }`}
+          >
+            <Mail className="w-4 h-4" />
+            Mail Certificates
           </button>
         </div>
       </div>
@@ -1496,6 +1509,12 @@ export default function AdminCertificatesClient({
             )}
           </div>
         </div>
+      )}
+      {/* ───────────────────────────────────────────────────────────── */}
+      {/* TAB 4: BULK CERTIFICATE MAILER                                */}
+      {/* ───────────────────────────────────────────────────────────── */}
+      {activeTab === "mail" && (
+        <CertificateMailerPanel defaultCertSheetId={defaultCertSheetId} />
       )}
     </div>
   );

@@ -6,7 +6,11 @@
 // ============================================================
 
 import { google } from 'googleapis';
-import type { CertificateRecord, CertificateStatus } from '@/types/certificate';
+import type {
+  CertificateRecord,
+  CertificateSheetRow,
+  CertificateStatus,
+} from '@/types/certificate';
 
 const CERT_SHEET_TAB = 'Certificates';
 const certRange = (a1: string) => `${CERT_SHEET_TAB}!${a1}`;
@@ -77,6 +81,7 @@ function rowToRecord(row: any[]): CertificateRecord {
     issuedBy: normalizeCell(row[9]),             // J
     verifiedCount: parseInt(normalizeCell(row[10])) || 0, // K
     lastVerifiedAt: normalizeCell(row[11]),      // L
+    mailStatus: normalizeCell(row[12]),          // M
   };
 }
 
@@ -95,6 +100,7 @@ const HEADERS = [
   'Issued By',        // J
   'Verified Count',   // K
   'Last Verified At', // L
+  'mail_status',      // M — 0: pending, 1: sent, -1: failed
 ];
 
 const ensuredSheets = new Set<string>();
@@ -121,7 +127,7 @@ export async function ensureCertificateSheet(targetSpreadsheetId?: string): Prom
               addSheet: {
                 properties: {
                   title: CERT_SHEET_TAB,
-                  gridProperties: { rowCount: 2000, columnCount: 12 },
+                  gridProperties: { rowCount: 2000, columnCount: 13 },
                 },
               },
             },
@@ -133,7 +139,7 @@ export async function ensureCertificateSheet(targetSpreadsheetId?: string): Prom
     // Enforce headers
     await sheets.spreadsheets.values.update({
       spreadsheetId,
-      range: certRange('A1:L1'),
+      range: certRange('A1:M1'),
       valueInputOption: 'USER_ENTERED',
       requestBody: { values: [HEADERS] },
     });
@@ -196,6 +202,7 @@ export async function createCertificateRecord(
       record.issuedBy,
       String(record.verifiedCount || 0),
       record.lastVerifiedAt || '',
+      record.mailStatus ?? '0',
     ];
 
     await sheets.spreadsheets.values.append({
@@ -243,6 +250,7 @@ export async function batchCreateCertificateRecords(
       record.issuedBy,
       String(record.verifiedCount || 0),
       record.lastVerifiedAt || '',
+      record.mailStatus ?? '0',
     ]);
 
     await sheets.spreadsheets.values.append({
@@ -281,7 +289,7 @@ export async function getCertificateById(
 
       const res = await sheets.spreadsheets.values.get({
         spreadsheetId: sheetId,
-        range: certRange('A:L'),
+        range: certRange('A:M'),
       });
 
       const rows = res.data.values;
@@ -306,20 +314,67 @@ export async function getCertificateById(
 /**
  * Get all certificate records.
  */
-export async function getAllCertificates(): Promise<CertificateRecord[]> {
-  await ensureCertificateSheet();
+export async function getAllCertificates(
+  targetSpreadsheetId?: string
+): Promise<CertificateRecord[]> {
+  const rows = await getAllCertificateRows(targetSpreadsheetId);
+  return rows.map((entry) => entry.record);
+}
+
+/**
+ * Get all certificate records paired with their 1-based sheet row numbers.
+ */
+export async function getAllCertificateRows(
+  targetSpreadsheetId?: string
+): Promise<CertificateSheetRow[]> {
+  const spreadsheetId = targetSpreadsheetId || getSpreadsheetId();
+  await ensureCertificateSheet(spreadsheetId);
   const auth = await getAuthClient();
   const sheets = google.sheets({ version: 'v4', auth: auth as any });
 
   const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: getSpreadsheetId(),
-    range: certRange('A:L'),
+    spreadsheetId,
+    range: certRange('A:M'),
   });
 
   const rows = res.data.values;
   if (!rows || rows.length <= 1) return [];
 
-  return rows.slice(1).map(rowToRecord);
+  const result: CertificateSheetRow[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const record = rowToRecord(rows[i]);
+    if (!record.certificateId) continue;
+    result.push({
+      rowNumber: i + 1,
+      record,
+    });
+  }
+  return result;
+}
+
+/**
+ * Batch update mail_status (Column M) for multiple rows in a single Sheets API call.
+ */
+export async function batchUpdateCertificateMailStatus(
+  updates: Array<{ rowNumber: number; mailStatus: string }>,
+  targetSpreadsheetId?: string
+): Promise<void> {
+  if (updates.length === 0) return;
+  const spreadsheetId = targetSpreadsheetId || getSpreadsheetId();
+  await ensureCertificateSheet(spreadsheetId);
+  const auth = await getAuthClient();
+  const sheets = google.sheets({ version: 'v4', auth: auth as any });
+
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      valueInputOption: 'RAW',
+      data: updates.map((u) => ({
+        range: certRange(`M${u.rowNumber}`),
+        values: [[u.mailStatus]],
+      })),
+    },
+  });
 }
 
 /**
