@@ -803,8 +803,6 @@ export default function AdminCertificatesClient({
                   </select>
                 </div>
               </div>
-                </>
-              )}
 
               {/* Event Details */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-white/5">
@@ -939,8 +937,6 @@ export default function AdminCertificatesClient({
                   </select>
                 </div>
               </div>
-                </>
-              )}
 
               {/* Destination Sheet Setting (Where to save Certificates) */}
               <div className="pt-4 border-t border-white/5">
