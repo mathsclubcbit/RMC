@@ -107,7 +107,7 @@ export const equizCertificateTemplate: CertificateMailTemplate = {
       <p style="margin:0 0 12px;">
         Congratulations on qualifying and successfully participating in the
         <strong style="color:#2dd4bf;">${escapeHtml(eventName)}</strong> organized by the
-        Ramanujan Maths Club (RMC), CBIT.
+        <strong style="color:#2dd4bf;">Ramanujan Maths Club (RMC), CBIT</strong>.
       </p>
       <p style="margin:0;">
         Your official digital certificate is ready. Use the button below to view and download your PDF certificate from Google Drive, or scan/open the verification link anytime to confirm authenticity.
@@ -116,7 +116,7 @@ export const equizCertificateTemplate: CertificateMailTemplate = {
 
     const html = buildCertificateEmailHtml({
       badgeLabel: 'RMC E-Quiz Certificate',
-      headline: 'Certificate of Participation',
+      headline: 'Certificate of Appreciation',
       introHtml,
       ctaLabel: 'Download Certificate (Drive)',
       ctx: { ...ctx, eventName },
