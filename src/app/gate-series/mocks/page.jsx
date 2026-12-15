@@ -200,6 +200,16 @@ function MocksHubView({ initialFeed }) {
                       ) : null}
                     </div>
                     <p className="text-xs sm:text-sm text-white break-words">{q.question}</p>
+                    {q.imageUrl ? (
+                      <div className="rounded-xl border border-white/10 bg-white p-2.5 flex justify-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={q.imageUrl}
+                          alt="Question figure"
+                          className="max-h-64 sm:max-h-80 w-auto max-w-full object-contain rounded"
+                        />
+                      </div>
+                    ) : null}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {(q.options || []).map((opt, optIdx) => {
                         const isSel = chosen === optIdx;
@@ -226,7 +236,17 @@ function MocksHubView({ initialFeed }) {
                             <span className="font-mono font-bold shrink-0">
                               {String.fromCharCode(65 + optIdx)}.
                             </span>
-                            <span className="min-w-0 break-words">{opt}</span>
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <span className="block break-words">{opt}</span>
+                              {q.optionImages?.[optIdx] ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={q.optionImages[optIdx]}
+                                  alt={`Option ${String.fromCharCode(65 + optIdx)}`}
+                                  className="max-h-24 w-auto max-w-full object-contain rounded bg-white p-1"
+                                />
+                              ) : null}
+                            </div>
                           </button>
                         );
                       })}

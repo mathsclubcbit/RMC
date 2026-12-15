@@ -195,6 +195,17 @@ function DailyPracticeView({ initialFeed }) {
             {currentQ.question}
           </p>
 
+          {currentQ.imageUrl ? (
+            <div className="rounded-xl border border-white/10 bg-white p-3 flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={currentQ.imageUrl}
+                alt="Question figure"
+                className="max-h-72 sm:max-h-96 w-auto max-w-full object-contain rounded"
+              />
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {(currentQ.options || []).map((opt, optIdx) => {
               const sub = currentQ.submission;
@@ -224,7 +235,17 @@ function DailyPracticeView({ initialFeed }) {
                   <span className="font-mono font-bold opacity-70 shrink-0">
                     {String.fromCharCode(65 + optIdx)}.
                   </span>
-                  <span className="min-w-0 break-words">{opt}</span>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <span className="block break-words">{opt}</span>
+                    {currentQ.optionImages?.[optIdx] ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={currentQ.optionImages[optIdx]}
+                        alt={`Option ${String.fromCharCode(65 + optIdx)}`}
+                        className="max-h-28 w-auto max-w-full object-contain rounded bg-white p-1"
+                      />
+                    ) : null}
+                  </div>
                 </button>
               );
             })}

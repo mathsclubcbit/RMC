@@ -7,7 +7,8 @@ import { createAdminClient } from './server';
  */
 export async function uploadToSupabaseStorage(
     file: File,
-    folder: string = 'abstracts'
+    folder: string = 'abstracts',
+    bucket: string = 'documents'
 ): Promise<string> {
     const supabase = createAdminClient();
 
@@ -21,7 +22,7 @@ export async function uploadToSupabaseStorage(
     const buffer = Buffer.from(arrayBuffer);
 
     const { data, error } = await supabase.storage
-        .from('documents')
+        .from(bucket)
         .upload(filePath, buffer, {
             contentType: file.type || 'application/octet-stream',
             upsert: false,
@@ -34,7 +35,7 @@ export async function uploadToSupabaseStorage(
 
     // Get public URL
     const { data: urlData } = supabase.storage
-        .from('documents')
+        .from(bucket)
         .getPublicUrl(data.path);
 
     return urlData.publicUrl;

@@ -9,6 +9,7 @@ import {
   Check,
   Database,
   FileJson,
+  ImageIcon,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -253,6 +254,7 @@ function QuestionBankTab({ onChanged }) {
     subject: "",
     category: "",
     question: "",
+    image_url: "",
     opt0: "",
     opt1: "",
     opt2: "",
@@ -261,6 +263,7 @@ function QuestionBankTab({ onChanged }) {
     solution: "",
   });
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
 
   // JSON upload
   const [defaultJsonScope, setDefaultJsonScope] = useState("GENERAL");
@@ -296,6 +299,7 @@ function QuestionBankTab({ onChanged }) {
           subject: form.subject,
           category: form.category || undefined,
           question: form.question,
+          image_url: form.image_url || undefined,
           options: [form.opt0, form.opt1, form.opt2, form.opt3],
           correct_option: Number(form.correct_option),
           solution: form.solution,
@@ -308,6 +312,7 @@ function QuestionBankTab({ onChanged }) {
         ...prev,
         category: "",
         question: "",
+        image_url: "",
         opt0: "",
         opt1: "",
         opt2: "",
@@ -423,6 +428,72 @@ function QuestionBankTab({ onChanged }) {
             placeholder="Question text..."
             className="w-full bg-black/50 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white"
           />
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/80 cursor-pointer transition">
+                {uploadingImg ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <ImageIcon className="w-3.5 h-3.5 text-teal-300" />
+                )}
+                <span>{uploadingImg ? "Uploading..." : "Attach Question Image (optional)"}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                  className="hidden"
+                  disabled={uploadingImg}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setUploadingImg(true);
+                    try {
+                      const fd = new FormData();
+                      fd.append("file", file);
+                      const res = await fetch("/api/gate-series/coordinator/upload-image", {
+                        method: "POST",
+                        body: fd,
+                      });
+                      const data = await res.json();
+                      if (!res.ok) throw new Error(data.error || "Image upload failed");
+                      setForm((prev) => ({ ...prev, image_url: data.url }));
+                      toast.success("Image attached");
+                    } catch (err) {
+                      toast.error(err.message);
+                    } finally {
+                      setUploadingImg(false);
+                      e.target.value = "";
+                    }
+                  }}
+                />
+              </label>
+              <input
+                value={form.image_url}
+                onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                placeholder="Or paste image URL (https://...)"
+                className="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white"
+              />
+              {form.image_url ? (
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, image_url: "" }))}
+                  className="text-xs text-red-400 hover:text-red-300 px-2"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            {form.image_url ? (
+              <div className="rounded-xl border border-white/10 bg-white p-2 flex justify-center max-w-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={form.image_url}
+                  alt="Preview"
+                  className="max-h-32 w-auto object-contain rounded"
+                />
+              </div>
+            ) : null}
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {["opt0", "opt1", "opt2", "opt3"].map((k, idx) => (
@@ -575,6 +646,11 @@ function QuestionBankTab({ onChanged }) {
                     {q.category ? (
                       <span className="px-2 py-0.5 rounded bg-white/10 text-white/80">
                         {q.category}
+                      </span>
+                    ) : null}
+                    {(q.image_url || (Array.isArray(q.option_images) && q.option_images.some(Boolean))) ? (
+                      <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25">
+                        IMG
                       </span>
                     ) : null}
                   </div>

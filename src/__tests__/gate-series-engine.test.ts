@@ -77,14 +77,52 @@ describe('GATE Series Engine', () => {
     });
     expect(q2.category).toBe('Dynamic Programming');
     expect(q2.paper_code).toBe('CS');
+    expect(q2.image_url).toBeNull();
+    expect(q2.option_images).toBeNull();
+  });
+
+  it('validates optional image_url and option_images', () => {
+    const qImg = validateQuestionInput({
+      paper_code: 'GENERAL',
+      subject: 'Spatial Aptitude',
+      question: 'Which option completes the figure?',
+      image_url: 'https://example.supabase.co/storage/v1/object/public/documents/q1.png',
+      options: ['', '', '', ''],
+      option_images: [
+        'https://example.supabase.co/storage/v1/object/public/documents/a.png',
+        'https://example.supabase.co/storage/v1/object/public/documents/b.png',
+        'https://example.supabase.co/storage/v1/object/public/documents/c.png',
+        'https://example.supabase.co/storage/v1/object/public/documents/d.png',
+      ],
+      correct_option: 'C',
+      solution: 'Matches rotation.',
+    });
+    expect(qImg.image_url).toBe('https://example.supabase.co/storage/v1/object/public/documents/q1.png');
+    expect(qImg.options).toEqual(['Option A', 'Option B', 'Option C', 'Option D']);
+    expect(qImg.option_images).toHaveLength(4);
+
+    expect(() =>
+      validateQuestionInput({
+        paper_code: 'GENERAL',
+        subject: 'Spatial Aptitude',
+        question: 'Bad URL test',
+        image_url: 'not-a-valid-url',
+        options: ['A', 'B', 'C', 'D'],
+        correct_option: 0,
+      })
+    ).toThrow(/Invalid image_url/);
   });
 
   it('maps individual papers to shared subject tracks and normalizes aliases', () => {
     expect(getPaperFeedScopes('CS')).toEqual(['GENERAL', 'CS_DA', 'CS']);
     expect(getPaperFeedScopes('DA')).toEqual(['GENERAL', 'CS_DA', 'DA']);
+    expect(getPaperFeedScopes('ST')).toEqual(['GENERAL', 'CS_DA', 'ST']);
+    expect(getPaperFeedScopes('MA')).toEqual(['GENERAL', 'CS_DA', 'MA']);
     expect(getPaperFeedScopes('EC')).toEqual(['GENERAL', 'EC_EE_ME', 'EC']);
     expect(getPaperFeedScopes('EE')).toEqual(['GENERAL', 'EC_EE_ME', 'EE']);
     expect(getPaperFeedScopes('ME')).toEqual(['GENERAL', 'EC_EE_ME', 'ME']);
+    expect(getPaperFeedScopes('CE')).toEqual(['GENERAL', 'EC_EE_ME', 'CE']);
+    expect(getPaperFeedScopes('IN')).toEqual(['GENERAL', 'EC_EE_ME', 'IN']);
     expect(normalizeQuestionScope('CS_IT_DSAI')).toBe('CS_DA');
     expect(normalizeQuestionScope('ECE/EEE/MECH')).toBe('EC_EE_ME');
     expect(normalizeQuestionScope('APTITUDE')).toBe('GENERAL');

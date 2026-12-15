@@ -78,7 +78,9 @@ export async function GET(request: NextRequest) {
             subject,
             category,
             question,
+            image_url,
             options,
+            option_images,
             correct_option,
             solution
           )
@@ -150,7 +152,11 @@ export async function GET(request: NextRequest) {
           subject: q.subject,
           ...(category ? { category } : {}),
           question: q.question,
+          ...(q.image_url ? { imageUrl: q.image_url } : {}),
           options: q.options,
+          ...(Array.isArray(q.option_images) && q.option_images.some(Boolean)
+            ? { optionImages: q.option_images }
+            : {}),
           submission: sub
             ? {
                 selectedOption: sub.selected_option,

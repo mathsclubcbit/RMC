@@ -16,13 +16,13 @@ export const GATE_PAPERS = [
 export const GATE_TRACKS = [
   {
     code: 'CS_DA',
-    label: 'CS / IT / DSAI (Discrete, Linear Alg, Calculus, Prob & Stats)',
-    papers: ['CS', 'DA'] as const,
+    label: 'CS / DA / ST / MA (Discrete, Linear Alg, Calculus, Prob & Stats)',
+    papers: ['CS', 'DA', 'ST', 'MA'] as const,
   },
   {
     code: 'EC_EE_ME',
-    label: 'ECE / EEE / MECH (Diff Eq, Vector, Complex Analysis)',
-    papers: ['EC', 'EE', 'ME'] as const,
+    label: 'EC / EE / ME / CE / IN (Diff Eq, Vector, Complex Analysis)',
+    papers: ['EC', 'EE', 'ME', 'CE', 'IN'] as const,
   },
 ] as const;
 
