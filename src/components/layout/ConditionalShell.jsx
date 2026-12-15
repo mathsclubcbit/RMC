@@ -15,7 +15,8 @@ export default function ConditionalShell({ children }) {
     const isAdminRoute = pathname?.startsWith("/admin");
     const isPlacementSeriesRoute = pathname?.startsWith("/placement-series");
     const isMPLRoute = pathname?.startsWith("/mpl");
-    const isSpecialRoute = isNetworkRoute || isCoordinatorRoute || isAdminRoute || isPlacementSeriesRoute || isMPLRoute;
+    const isGateCoordinatorRoute = pathname?.startsWith("/gate-series/coordinator");
+    const isSpecialRoute = isNetworkRoute || isCoordinatorRoute || isAdminRoute || isPlacementSeriesRoute || isMPLRoute || isGateCoordinatorRoute;
 
     // For these routes, render without public header/footer/smooth scroll
     if (isSpecialRoute) {
