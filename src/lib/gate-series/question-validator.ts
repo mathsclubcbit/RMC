@@ -1,4 +1,8 @@
-import { VALID_PAPER_CODES, type QuestionScope } from './constants';
+import {
+  VALID_PAPER_CODES,
+  VALID_QUESTION_SCOPES,
+  type QuestionScope,
+} from './constants';
 
 export interface RawQuestionInput {
   paper_code?: string;
@@ -25,10 +29,22 @@ export interface NormalizedQuestionRow {
 
 export function normalizeQuestionScope(raw?: string): QuestionScope {
   const val = String(raw || 'GENERAL').trim().toUpperCase();
-  if (val === 'GENERAL' || val === 'ALL' || val === 'COMMON') return 'GENERAL';
+  if (val === 'GENERAL' || val === 'ALL' || val === 'COMMON' || val === 'APTITUDE') {
+    return 'GENERAL';
+  }
+  if (val === 'CS_DA' || val === 'CS_IT_DSAI' || val === 'CS/IT/DSAI') {
+    return 'CS_DA';
+  }
+  if (val === 'EC_EE_ME' || val === 'ECE_EEE_MECH' || val === 'ECE/EEE/MECH') {
+    return 'EC_EE_ME';
+  }
+  if (VALID_QUESTION_SCOPES.has(val)) return val as QuestionScope;
+
   const prefix = val.split(/[\s—-]+/)[0];
   if (VALID_PAPER_CODES.has(prefix)) return prefix as QuestionScope;
-  throw new Error(`Invalid paper_code "${raw}". Use GENERAL or one of: ${Array.from(VALID_PAPER_CODES).join(', ')}.`);
+  throw new Error(
+    `Invalid paper_code "${raw}". Use GENERAL, CS_DA, EC_EE_ME, or a valid paper code.`
+  );
 }
 
 function parseCorrectOption(raw: unknown, options: string[]): number {

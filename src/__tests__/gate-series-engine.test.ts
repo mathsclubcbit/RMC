@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
-  GATE_PAPERS,
+  GATE_TRACKS,
+  getPaperFeedScopes,
   normalizePaperCode,
 } from '@/lib/gate-series/constants';
-import { validateQuestionInput } from '@/lib/gate-series/question-validator';
+import {
+  normalizeQuestionScope,
+  validateQuestionInput,
+} from '@/lib/gate-series/question-validator';
 
 const mockUpsertDaily = vi.fn().mockResolvedValue({ error: null });
 const mockDeleteDaily = vi.fn().mockResolvedValue({ error: null });
@@ -75,7 +79,18 @@ describe('GATE Series Engine', () => {
     expect(q2.paper_code).toBe('CS');
   });
 
-  it('publishes 5 GENERAL + 5 per paper in 1-click daily fetcher', async () => {
+  it('maps individual papers to shared subject tracks and normalizes aliases', () => {
+    expect(getPaperFeedScopes('CS')).toEqual(['GENERAL', 'CS_DA', 'CS']);
+    expect(getPaperFeedScopes('DA')).toEqual(['GENERAL', 'CS_DA', 'DA']);
+    expect(getPaperFeedScopes('EC')).toEqual(['GENERAL', 'EC_EE_ME', 'EC']);
+    expect(getPaperFeedScopes('EE')).toEqual(['GENERAL', 'EC_EE_ME', 'EE']);
+    expect(getPaperFeedScopes('ME')).toEqual(['GENERAL', 'EC_EE_ME', 'ME']);
+    expect(normalizeQuestionScope('CS_IT_DSAI')).toBe('CS_DA');
+    expect(normalizeQuestionScope('ECE/EEE/MECH')).toBe('EC_EE_ME');
+    expect(normalizeQuestionScope('APTITUDE')).toBe('GENERAL');
+  });
+
+  it('publishes 5 GENERAL + 5 per shared track in 1-click daily fetcher', async () => {
     for (let i = 0; i < 6; i++) {
       mockBankRows.push({
         id: `gen-${i}`,
@@ -83,11 +98,11 @@ describe('GATE Series Engine', () => {
         created_at: `2026-12-0${i + 1}T00:00:00Z`,
       });
     }
-    for (const p of GATE_PAPERS) {
+    for (const track of GATE_TRACKS) {
       for (let i = 0; i < 6; i++) {
         mockBankRows.push({
-          id: `${p.code}-${i}`,
-          paper_code: p.code,
+          id: `${track.code}-${i}`,
+          paper_code: track.code,
           created_at: `2026-12-0${i + 1}T00:00:00Z`,
         });
       }
@@ -95,7 +110,9 @@ describe('GATE Series Engine', () => {
 
     const report = await fetchAndPublishDailySet('2026-12-15');
     expect(report.generalCount).toBe(5);
-    expect(report.totalInserted).toBe(5 + GATE_PAPERS.length * 5);
+    expect(report.trackCounts.CS_DA).toBe(5);
+    expect(report.trackCounts.EC_EE_ME).toBe(5);
+    expect(report.totalInserted).toBe(5 + GATE_TRACKS.length * 5);
     expect(report.warnings).toHaveLength(0);
     expect(mockDeleteDaily).toHaveBeenCalledWith('question_date', '2026-12-15');
     expect(mockUpsertDaily).toHaveBeenCalledTimes(1);

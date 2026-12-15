@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import {
   GATE_PAPERS,
+  GATE_TRACKS,
   getTodayIST,
   normalizePaperCode,
   requireGateCoordinator,
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
     }
 
     const bankCounts: Record<string, number> = { GENERAL: 0 };
+    for (const t of GATE_TRACKS) bankCounts[t.code] = 0;
     for (const p of GATE_PAPERS) bankCounts[p.code] = 0;
     for (const q of qbank || []) {
       bankCounts[q.paper_code] = (bankCounts[q.paper_code] || 0) + 1;

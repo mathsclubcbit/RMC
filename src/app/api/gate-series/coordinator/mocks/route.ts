@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
-import { requireGateCoordinator, VALID_PAPER_CODES } from '@/lib/gate-series';
+import {
+  requireGateCoordinator,
+  VALID_PAPER_CODES,
+  VALID_TRACK_CODES,
+} from '@/lib/gate-series';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -73,7 +77,7 @@ export async function POST(request: NextRequest) {
     if (!mockId) {
       return NextResponse.json({ error: 'mockId is required.' }, { status: 400 });
     }
-    if (!VALID_PAPER_CODES.has(paperCode)) {
+    if (!VALID_PAPER_CODES.has(paperCode) && !VALID_TRACK_CODES.has(paperCode)) {
       return NextResponse.json({ error: `Invalid paperCode "${paperCode}".` }, { status: 400 });
     }
 

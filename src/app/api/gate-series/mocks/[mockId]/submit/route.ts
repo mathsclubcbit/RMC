@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import {
+  getPaperMockScopes,
   MOCK_CORRECT_POINTS,
   MOCK_WRONG_PENALTY,
   VALID_PAPER_CODES,
@@ -36,6 +37,7 @@ export async function POST(
 
     const email = user.email.trim().toLowerCase();
     const admin = createAdminClient();
+    const mockScopes = getPaperMockScopes(paperCode);
 
     const [{ data: existing }, { data: assigned, error: qErr }] = await Promise.all([
       admin
@@ -55,7 +57,7 @@ export async function POST(
           )
         `)
         .eq('mock_id', mockId)
-        .eq('paper_code', paperCode),
+        .in('paper_code', mockScopes),
     ]);
 
     if (existing) {

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import {
+  DAILY_GENERAL_COUNT,
+  DAILY_PAPER_COUNT,
   GATE_PAPERS,
+  getPaperFeedScopes,
+  getPaperMockScopes,
   getTodayIST,
   normalizePaperCode,
   VALID_PAPER_CODES,
@@ -49,6 +53,8 @@ export async function GET(request: NextRequest) {
       : defaultPaper;
 
     const today = getTodayIST();
+    const feedScopes = getPaperFeedScopes(selectedPaper);
+    const mockScopes = getPaperMockScopes(selectedPaper);
 
     const [
       { data: dailyRows },
@@ -79,7 +85,7 @@ export async function GET(request: NextRequest) {
         `)
         .eq('question_date', today)
         .eq('published', true)
-        .in('paper_code', ['GENERAL', selectedPaper])
+        .in('paper_code', feedScopes)
         .order('paper_code', { ascending: true })
         .order('slot_order', { ascending: true }),
       admin
@@ -95,7 +101,7 @@ export async function GET(request: NextRequest) {
       admin
         .from('gate_series_mock_questions')
         .select('mock_id, id')
-        .eq('paper_code', selectedPaper),
+        .in('paper_code', mockScopes),
       admin
         .from('gate_series_mock_attempts')
         .select('mock_id, score, correct_count, wrong_count, unattempted_count, submitted_at')
@@ -116,8 +122,22 @@ export async function GET(request: NextRequest) {
       (subRows || []).map((s: Record<string, unknown>) => [String(s.daily_set_id), s])
     );
 
-    const dailyQuestions = (dailyRows || [])
-      .filter((row: { question: unknown }) => Boolean(row.question))
+    const allValidDaily = (dailyRows || []).filter(
+      (row: { question: unknown }) => Boolean(row.question)
+    );
+    const generalDaily = allValidDaily
+      .filter((r: { paper_code: string }) => r.paper_code === 'GENERAL')
+      .slice(0, DAILY_GENERAL_COUNT);
+    const paperDaily = allValidDaily
+      .filter((r: { paper_code: string }) => r.paper_code === selectedPaper);
+    const trackDaily = allValidDaily
+      .filter((r: { paper_code: string }) => r.paper_code !== 'GENERAL' && r.paper_code !== selectedPaper);
+    const orderedDaily = [
+      ...generalDaily,
+      ...(paperDaily.length > 0 ? paperDaily : trackDaily).slice(0, DAILY_PAPER_COUNT),
+    ];
+
+    const dailyQuestions = orderedDaily
       .map((row: Record<string, unknown>) => {
         const q = row.question as Record<string, unknown>;
         const sub = subBySetId.get(String(row.id)) as Record<string, unknown> | undefined;
