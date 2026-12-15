@@ -36,11 +36,15 @@ export default async function GateSeriesRegisterPage() {
         .maybeSingle();
 
       if (reg) {
-        redirect('/gate-series');
+        initialRegistration = reg;
       }
     }
   } catch (err) {
     console.error('[GATE Series Page] Initial load error:', err);
+  }
+
+  if (initialRegistration) {
+    redirect('/gate-series');
   }
 
   return (
