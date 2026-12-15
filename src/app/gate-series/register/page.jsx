@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import GateSeriesRegisterClient from './GateSeriesRegisterClient';
 
@@ -35,7 +36,7 @@ export default async function GateSeriesRegisterPage() {
         .maybeSingle();
 
       if (reg) {
-        initialRegistration = reg;
+        redirect('/gate-series');
       }
     }
   } catch (err) {

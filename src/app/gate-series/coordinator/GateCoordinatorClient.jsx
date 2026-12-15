@@ -68,7 +68,7 @@ export default function GateCoordinatorClient() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-teal-400">
-            RMC • GATE Series Console
+            RMC • GATE Series Console • Coming Soon (16 Dec)
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-white mt-0.5">
             Coordinator Dashboard

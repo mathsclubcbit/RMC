@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   ArrowRight,
@@ -31,6 +32,7 @@ export default function GateSeriesRegisterClient({
   initialUser = null,
   initialRegistration = null,
 }) {
+  const router = useRouter();
   const [user, setUser] = useState(initialUser);
   const [registration, setRegistration] = useState(initialRegistration);
 
@@ -136,7 +138,9 @@ export default function GateSeriesRegisterClient({
       }
 
       setRegistration(data.registration);
-      toast.success("Registered for GATE Series.");
+      toast.success("Registered! Redirecting to GATE Series...");
+      router.push("/gate-series");
+      router.refresh();
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -158,17 +162,9 @@ export default function GateSeriesRegisterClient({
       </div>
 
       <div className="max-w-md w-full relative z-10">
-        <div className="mb-6 rounded-2xl overflow-hidden border border-white/10 bg-black/40 shadow-2xl">
-          <img
-            src="/assets/events/gate-series-banner.jpg"
-            alt="RMC GATE Series — 50 days of daily GATE preparation"
-            className="w-full h-auto object-cover"
-          />
-        </div>
-
         <div className="text-center mb-6">
           <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-teal-400 mb-2">
-            RMC • GATE Series
+            RMC • GATE Series • Coming Soon (16 Dec)
           </p>
           <h1 className="text-3xl font-bold tracking-tight text-white">
             GATE Series Registration

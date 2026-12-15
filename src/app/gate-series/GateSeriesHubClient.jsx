@@ -200,7 +200,7 @@ export default function GateSeriesHubClient() {
       <div className="min-h-[100dvh] pt-28 pb-16 px-4 flex items-center justify-center">
         <div className="max-w-md w-full bg-white/[0.03] border border-white/10 rounded-2xl p-8 text-center space-y-5">
           <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-teal-400">
-            RMC • GATE Series
+            RMC • GATE Series • Coming Soon (16 Dec)
           </p>
           <h1 className="text-2xl font-bold text-white">Registration Required</h1>
           <p className="text-sm text-white/60">
@@ -229,6 +229,24 @@ export default function GateSeriesHubClient() {
           alt="RMC GATE Series Banner"
           className="w-full max-h-56 sm:max-h-64 object-cover object-center"
         />
+      </div>
+
+      {/* Coming Soon Banner */}
+      <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="p-2 rounded-xl bg-amber-400/20 text-amber-300 shrink-0">
+            <Clock className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-amber-300 font-bold">
+              Coming Soon • Starts 16 Dec
+            </p>
+            <p className="text-xs sm:text-sm text-white/85 mt-0.5">
+              You&apos;re registered! The GATE Series will go live soon — you will receive an email notification at{" "}
+              <span className="font-mono text-teal-300">{feed.participant.email}</span> when the series starts.
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

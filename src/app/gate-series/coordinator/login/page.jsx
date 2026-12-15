@@ -38,7 +38,7 @@ export default function GateCoordinatorLoginPage() {
             <Lock className="w-5 h-5" />
           </div>
           <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-teal-400">
-            Restricted Access
+            Restricted Access • Coming Soon (16 Dec)
           </p>
           <h1 className="text-2xl font-bold text-white mt-1">
             GATE Series Coordinator

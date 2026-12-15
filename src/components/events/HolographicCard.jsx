@@ -44,10 +44,10 @@ export default function HolographicCard({ event, index }) {
     const posterSrc = event.posterDesktop || event.posterMobile || event.img;
     const hasPoster = !!posterSrc;
 
-    // Registration state
+    // Registration state: only GATE Series registration is currently open
     const isPlacementSeries = event.eventType?.toLowerCase() === 'placement series';
     const isGateSeries = event.id === 'gate-series' || event.eventType?.toLowerCase() === 'gate series';
-    const isClosed = !isPlacementSeries && !isGateSeries && isEventRegistrationClosed(event);
+    const isClosed = !isGateSeries;
 
     // Compute both motion backgrounds unconditionally (hooks can't be called conditionally)
     const closedBg = useMotionTemplate`radial-gradient(650px circle at ${mouseX}px ${mouseY}px, rgba(255,255,255,0.04), transparent 80%)`;
