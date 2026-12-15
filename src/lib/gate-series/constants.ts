@@ -1,3 +1,6 @@
+export const IS_GATE_SERIES_LIVE =
+  process.env.NEXT_PUBLIC_GATE_SERIES_LIVE === 'true';
+
 export const GATE_PAPERS = [
   { code: 'CS', label: 'CS — Computer Science & IT' },
   { code: 'DA', label: 'DA — Data Science & AI' },
