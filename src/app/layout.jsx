@@ -94,7 +94,7 @@ export default function RootLayout({ children }) {
 
                 <ClientOverlays />
                 <ConditionalShell>
-                    <main id="main-content">
+                    <main id="main-content" className="w-full flex-1">
                         {children}
                     </main>
                 </ConditionalShell>

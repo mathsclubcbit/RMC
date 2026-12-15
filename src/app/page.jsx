@@ -3,6 +3,7 @@ import AnnouncementsWidgetClient from "@/components/home/AnnouncementsWidgetClie
 import HomeEventsSectionClient from "@/components/home/HomeEventsSectionClient";
 import { getAnnouncements } from "@/lib/google";
 import { getCachedEvents } from "@/lib/supabase/server";
+import { withGateSeriesEvent } from "@/lib/gate-series/event-card";
 
 import { HeroOverlay, ChaosBackground, StatsSection, ParallaxGallery } from "@/components/home/HomeSections";
 
@@ -18,7 +19,7 @@ async function AnnouncementsFeed() {
 
 async function EventsFeed() {
     const data = await getCachedEvents().catch(() => []);
-    return <HomeEventsSectionClient initialEvents={data} />;
+    return <HomeEventsSectionClient initialEvents={withGateSeriesEvent(data)} />;
 }
 
 export default async function Home() {
