@@ -1,18 +1,42 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Award, CalendarDays, Home, Swords, Trophy } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Award,
+  CalendarDays,
+  Home,
+  LogOut,
+  Swords,
+  Trophy,
+  User,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 const NAV_ITEMS = [
   { href: "/gate-series", label: "Daily", icon: CalendarDays },
   { href: "/gate-series/mocks", label: "Mocks", icon: Swords },
   { href: "/gate-series/scorecard", label: "Scorecard", icon: Award },
   { href: "/gate-series/leaderboard", label: "Ranks", icon: Trophy },
+  { href: "/gate-series/profile", label: "Profile", icon: User },
 ];
 
 export default function GateSeriesNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } finally {
+      router.push("/gate-series/register");
+      router.refresh();
+    }
+  };
 
   return (
     <>
@@ -58,6 +82,16 @@ export default function GateSeriesNav() {
               <Home className="w-4 h-4" />
               Site
             </Link>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-300/80 hover:text-red-200 hover:bg-red-500/10 transition disabled:opacity-50"
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
+            </button>
           </div>
         </div>
       </nav>
@@ -71,13 +105,24 @@ export default function GateSeriesNav() {
               GATE Series
             </span>
           </Link>
-          <Link
-            href="/"
-            className="text-[11px] font-mono text-white/60 hover:text-white flex items-center gap-1"
-          >
-            <Home className="w-3.5 h-3.5" />
-            Site
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="text-[11px] font-mono text-white/60 hover:text-white flex items-center gap-1"
+            >
+              <Home className="w-3.5 h-3.5" />
+              Site
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="text-[11px] font-mono text-red-300/80 hover:text-red-200 flex items-center gap-1 disabled:opacity-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Logout
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 px-3 py-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
