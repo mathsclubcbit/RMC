@@ -13,10 +13,30 @@ export const GATE_PAPERS = [
   { code: 'ST', label: 'ST — Statistics' },
 ] as const;
 
+export const GATE_TRACKS = [
+  {
+    code: 'CS_DA',
+    label: 'CS / DA / ST / MA (Discrete, Linear Alg, Calculus, Prob & Stats)',
+    papers: ['CS', 'DA', 'ST', 'MA'] as const,
+  },
+  {
+    code: 'EC_EE_ME',
+    label: 'EC / EE / ME / CE / IN (Diff Eq, Vector, Complex Analysis)',
+    papers: ['EC', 'EE', 'ME', 'CE', 'IN'] as const,
+  },
+] as const;
+
 export type GatePaperCode = (typeof GATE_PAPERS)[number]['code'];
-export type QuestionScope = 'GENERAL' | GatePaperCode;
+export type GateTrackCode = (typeof GATE_TRACKS)[number]['code'];
+export type QuestionScope = 'GENERAL' | GateTrackCode | GatePaperCode;
 
 export const VALID_PAPER_CODES = new Set<string>(GATE_PAPERS.map((p) => p.code));
+export const VALID_TRACK_CODES = new Set<string>(GATE_TRACKS.map((t) => t.code));
+export const VALID_QUESTION_SCOPES = new Set<string>([
+  'GENERAL',
+  ...VALID_TRACK_CODES,
+  ...VALID_PAPER_CODES,
+]);
 
 export const DAILY_GENERAL_COUNT = 5;
 export const DAILY_PAPER_COUNT = 5;
@@ -26,6 +46,28 @@ export const STREAK_BONUS_PER_DAY = 5;
 
 export const MOCK_CORRECT_POINTS = 2;
 export const MOCK_WRONG_PENALTY = 0.67;
+
+export function getTrackForPaper(paperCode: string): GateTrackCode | null {
+  const code = String(paperCode || '').trim().toUpperCase();
+  for (const track of GATE_TRACKS) {
+    if ((track.papers as readonly string[]).includes(code)) {
+      return track.code;
+    }
+  }
+  return null;
+}
+
+export function getPaperFeedScopes(paperCode: string): string[] {
+  const code = String(paperCode || '').trim().toUpperCase();
+  const track = getTrackForPaper(code);
+  return track ? ['GENERAL', track, code] : ['GENERAL', code];
+}
+
+export function getPaperMockScopes(paperCode: string): string[] {
+  const code = String(paperCode || '').trim().toUpperCase();
+  const track = getTrackForPaper(code);
+  return track ? [code, track] : [code];
+}
 
 /**
  * Normalize a registered preferred_paper string (e.g. "CS — Computer Science & IT")

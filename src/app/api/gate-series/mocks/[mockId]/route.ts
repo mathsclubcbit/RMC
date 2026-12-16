@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
-import { VALID_PAPER_CODES } from '@/lib/gate-series';
+import { getPaperMockScopes, VALID_PAPER_CODES } from '@/lib/gate-series';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +28,7 @@ export async function GET(
 
     const email = user.email.trim().toLowerCase();
     const admin = createAdminClient();
+    const mockScopes = getPaperMockScopes(paper);
 
     const [{ data: mock, error: mockErr }, { data: assigned, error: qErr }, { data: attempt }] =
       await Promise.all([
@@ -42,13 +43,15 @@ export async function GET(
               subject,
               category,
               question,
+              image_url,
               options,
+              option_images,
               correct_option,
               solution
             )
           `)
           .eq('mock_id', mockId)
-          .eq('paper_code', paper)
+          .in('paper_code', mockScopes)
           .order('sort_order', { ascending: true }),
         admin
           .from('gate_series_mock_attempts')
@@ -76,7 +79,11 @@ export async function GET(
           subject: q.subject,
           ...(category ? { category } : {}),
           question: q.question,
+          ...(q.image_url ? { imageUrl: q.image_url } : {}),
           options: q.options,
+          ...(Array.isArray(q.option_images) && q.option_images.some(Boolean)
+            ? { optionImages: q.option_images }
+            : {}),
           ...(alreadyAttempted
             ? {
                 correctOption: q.correct_option,

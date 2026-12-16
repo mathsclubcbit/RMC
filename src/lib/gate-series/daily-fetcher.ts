@@ -3,6 +3,7 @@ import {
   DAILY_GENERAL_COUNT,
   DAILY_PAPER_COUNT,
   GATE_PAPERS,
+  GATE_TRACKS,
   type QuestionScope,
 } from './constants';
 
@@ -15,6 +16,7 @@ interface BankQuestionMinimal {
 export interface DailyPublishReport {
   date: string;
   generalCount: number;
+  trackCounts: Record<string, number>;
   paperCounts: Record<string, number>;
   totalInserted: number;
   warnings: string[];
@@ -35,8 +37,9 @@ function selectQuestionsForScope(
 
 /**
  * Modular 5+5 Daily Question Fetcher & 1-Click Publisher:
- * - Picks 5 GENERAL questions + 5 per GATE paper (prioritizing unused questions).
- * - Replaces/publishes gate_series_daily_sets for targetDate.
+ * - Picks 5 GENERAL (Aptitude) questions
+ * - Picks 5 per shared track (CS_DA, EC_EE_ME)
+ * - Also picks up to 5 for any individual paper_code that has bank questions
  */
 export async function fetchAndPublishDailySet(
   targetDate: string,
@@ -79,7 +82,7 @@ export async function fetchAndPublishDailySet(
   }> = [];
   const warnings: string[] = [];
 
-  // 1. Pick 5 GENERAL questions
+  // 1. Pick 5 GENERAL (Aptitude) questions
   const generalPool = byScope.get('GENERAL') || [];
   const pickedGeneral = selectQuestionsForScope(
     generalPool,
@@ -88,7 +91,7 @@ export async function fetchAndPublishDailySet(
   );
   if (pickedGeneral.length < DAILY_GENERAL_COUNT) {
     warnings.push(
-      `GENERAL bank has ${pickedGeneral.length}/${DAILY_GENERAL_COUNT} questions available.`
+      `GENERAL (Aptitude) bank has ${pickedGeneral.length}/${DAILY_GENERAL_COUNT} questions available.`
     );
   }
   pickedGeneral.forEach((q, idx) => {
@@ -101,17 +104,38 @@ export async function fetchAndPublishDailySet(
     });
   });
 
-  // 2. Pick 5 paper-specific questions for each of the 9 GATE papers
+  // 2. Pick 5 questions per shared track (CS_DA, EC_EE_ME)
+  const trackCounts: Record<string, number> = {};
+  for (const track of GATE_TRACKS) {
+    const pool = byScope.get(track.code) || [];
+    const picked = selectQuestionsForScope(pool, usedIds, DAILY_PAPER_COUNT);
+    trackCounts[track.code] = picked.length;
+    if (picked.length < DAILY_PAPER_COUNT) {
+      warnings.push(
+        `${track.code} track bank has ${picked.length}/${DAILY_PAPER_COUNT} questions available.`
+      );
+    }
+    picked.forEach((q, idx) => {
+      rowsToInsert.push({
+        question_date: targetDate,
+        paper_code: track.code,
+        question_id: q.id,
+        slot_order: idx + 1,
+        published: true,
+      });
+    });
+  }
+
+  // 3. Also pick up to 5 for any individual paper_code that has questions in the bank
   const paperCounts: Record<string, number> = {};
   for (const paper of GATE_PAPERS) {
     const pool = byScope.get(paper.code) || [];
+    if (pool.length === 0) {
+      paperCounts[paper.code] = 0;
+      continue;
+    }
     const picked = selectQuestionsForScope(pool, usedIds, DAILY_PAPER_COUNT);
     paperCounts[paper.code] = picked.length;
-    if (picked.length < DAILY_PAPER_COUNT) {
-      warnings.push(
-        `${paper.code} bank has ${picked.length}/${DAILY_PAPER_COUNT} questions available.`
-      );
-    }
     picked.forEach((q, idx) => {
       rowsToInsert.push({
         question_date: targetDate,
@@ -144,6 +168,7 @@ export async function fetchAndPublishDailySet(
   return {
     date: targetDate,
     generalCount: pickedGeneral.length,
+    trackCounts,
     paperCounts,
     totalInserted: rowsToInsert.length,
     warnings,

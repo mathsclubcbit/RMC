@@ -9,6 +9,7 @@ import {
   Check,
   Database,
   FileJson,
+  ImageIcon,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -20,7 +21,7 @@ import {
   Trash2,
   Trophy,
 } from "lucide-react";
-import { GATE_PAPERS, getTodayIST } from "@/lib/gate-series/constants";
+import { GATE_PAPERS, GATE_TRACKS, getTodayIST } from "@/lib/gate-series/constants";
 
 const TABS = [
   { id: "stats", label: "Overview & Stats", icon: BarChart3 },
@@ -146,40 +147,49 @@ function OverviewTab({ stats, loading }) {
         <KpiCard label="Mock Attempts" value={stats.totalMockAttempts} />
       </div>
 
-      {/* Paper-wise Readiness */}
+      {/* Paper & Track Readiness */}
       <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-6 space-y-4">
         <h2 className="text-sm font-bold text-white flex items-center gap-2">
           <LayoutDashboard className="w-4 h-4 text-teal-400" />
-          Paper-Wise Registrations & Question Bank Readiness
+          Shared Question Tracks (5+5 Daily) & Paper Registrations
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          <div className="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/25">
-            <p className="text-[11px] font-mono text-teal-300">GENERAL (5/day)</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25">
+            <p className="text-[11px] font-mono text-indigo-300">GENERAL • Aptitude (5/day)</p>
             <p className="text-xl font-bold text-white mt-1">
               {stats.bankCounts?.GENERAL || 0} Qs
             </p>
-            <p className="text-[11px] text-white/50">Shared across all</p>
+            <p className="text-[11px] text-white/50">Shared across all papers</p>
           </div>
+          {GATE_TRACKS.map((t) => {
+            const count = stats.bankCounts?.[t.code] || 0;
+            return (
+              <div
+                key={t.code}
+                className={`p-3.5 rounded-xl border ${
+                  count < 5
+                    ? "bg-amber-500/5 border-amber-500/25"
+                    : "bg-teal-500/10 border-teal-500/25"
+                }`}
+              >
+                <p className="text-[11px] font-mono text-teal-300">{t.code} (5/day)</p>
+                <p className="text-xl font-bold text-white mt-1">{count} Qs</p>
+                <p className="text-[11px] text-white/50 truncate">{t.label}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 pt-2 border-t border-white/5">
           {GATE_PAPERS.map((p) => {
-            const qCount = stats.bankCounts?.[p.code] || 0;
             const regCount = stats.paperRegistrations?.[p.code] || 0;
             return (
               <div
                 key={p.code}
-                className={`p-3.5 rounded-xl border ${
-                  qCount < 5
-                    ? "bg-amber-500/5 border-amber-500/25"
-                    : "bg-white/[0.02] border-white/10"
-                }`}
+                className="p-3 rounded-xl bg-white/[0.02] border border-white/10 flex items-center justify-between"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-white">{p.code}</span>
-                  <span className="text-[10px] font-mono text-white/50">{regCount} reg</span>
-                </div>
-                <p className="text-lg font-bold text-white mt-1">{qCount} Qs</p>
-                <p className="text-[10px] text-white/45">
-                  {qCount < 5 ? "Needs ≥5 for daily" : "Daily ready"}
-                </p>
+                <span className="text-xs font-mono font-bold text-white">{p.code}</span>
+                <span className="text-[11px] font-mono text-white/60">{regCount} reg</span>
               </div>
             );
           })}
@@ -244,6 +254,7 @@ function QuestionBankTab({ onChanged }) {
     subject: "",
     category: "",
     question: "",
+    image_url: "",
     opt0: "",
     opt1: "",
     opt2: "",
@@ -252,6 +263,7 @@ function QuestionBankTab({ onChanged }) {
     solution: "",
   });
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
 
   // JSON upload
   const [defaultJsonScope, setDefaultJsonScope] = useState("GENERAL");
@@ -287,6 +299,7 @@ function QuestionBankTab({ onChanged }) {
           subject: form.subject,
           category: form.category || undefined,
           question: form.question,
+          image_url: form.image_url || undefined,
           options: [form.opt0, form.opt1, form.opt2, form.opt3],
           correct_option: Number(form.correct_option),
           solution: form.solution,
@@ -299,6 +312,7 @@ function QuestionBankTab({ onChanged }) {
         ...prev,
         category: "",
         question: "",
+        image_url: "",
         opt0: "",
         opt1: "",
         opt2: "",
@@ -379,7 +393,12 @@ function QuestionBankTab({ onChanged }) {
               onChange={(e) => setForm({ ...form, paper_code: e.target.value })}
               className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
             >
-              <option value="GENERAL">GENERAL (All Papers)</option>
+              <option value="GENERAL">GENERAL (Aptitude - All)</option>
+              {GATE_TRACKS.map((t) => (
+                <option key={t.code} value={t.code}>
+                  {t.code} ({t.papers.join(", ")})
+                </option>
+              ))}
               {GATE_PAPERS.map((p) => (
                 <option key={p.code} value={p.code}>
                   {p.code}
@@ -409,6 +428,72 @@ function QuestionBankTab({ onChanged }) {
             placeholder="Question text..."
             className="w-full bg-black/50 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white"
           />
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/80 cursor-pointer transition">
+                {uploadingImg ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <ImageIcon className="w-3.5 h-3.5 text-teal-300" />
+                )}
+                <span>{uploadingImg ? "Uploading..." : "Attach Question Image (optional)"}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                  className="hidden"
+                  disabled={uploadingImg}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setUploadingImg(true);
+                    try {
+                      const fd = new FormData();
+                      fd.append("file", file);
+                      const res = await fetch("/api/gate-series/coordinator/upload-image", {
+                        method: "POST",
+                        body: fd,
+                      });
+                      const data = await res.json();
+                      if (!res.ok) throw new Error(data.error || "Image upload failed");
+                      setForm((prev) => ({ ...prev, image_url: data.url }));
+                      toast.success("Image attached");
+                    } catch (err) {
+                      toast.error(err.message);
+                    } finally {
+                      setUploadingImg(false);
+                      e.target.value = "";
+                    }
+                  }}
+                />
+              </label>
+              <input
+                value={form.image_url}
+                onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                placeholder="Or paste image URL (https://...)"
+                className="flex-1 min-w-[200px] bg-black/50 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white"
+              />
+              {form.image_url ? (
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, image_url: "" }))}
+                  className="text-xs text-red-400 hover:text-red-300 px-2"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            {form.image_url ? (
+              <div className="rounded-xl border border-white/10 bg-white p-2 flex justify-center max-w-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={form.image_url}
+                  alt="Preview"
+                  className="max-h-32 w-auto object-contain rounded"
+                />
+              </div>
+            ) : null}
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {["opt0", "opt1", "opt2", "opt3"].map((k, idx) => (
@@ -467,7 +552,12 @@ function QuestionBankTab({ onChanged }) {
               onChange={(e) => setDefaultJsonScope(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
             >
-              <option value="GENERAL">GENERAL</option>
+              <option value="GENERAL">GENERAL (Aptitude)</option>
+              {GATE_TRACKS.map((t) => (
+                <option key={t.code} value={t.code}>
+                  {t.code} ({t.papers.join(", ")})
+                </option>
+              ))}
               {GATE_PAPERS.map((p) => (
                 <option key={p.code} value={p.code}>
                   {p.code}
@@ -523,6 +613,11 @@ function QuestionBankTab({ onChanged }) {
           >
             <option value="ALL">All Papers ({questions.length})</option>
             <option value="GENERAL">GENERAL</option>
+            {GATE_TRACKS.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.code}
+              </option>
+            ))}
             {GATE_PAPERS.map((p) => (
               <option key={p.code} value={p.code}>
                 {p.code}
@@ -551,6 +646,11 @@ function QuestionBankTab({ onChanged }) {
                     {q.category ? (
                       <span className="px-2 py-0.5 rounded bg-white/10 text-white/80">
                         {q.category}
+                      </span>
+                    ) : null}
+                    {(q.image_url || (Array.isArray(q.option_images) && q.option_images.some(Boolean))) ? (
+                      <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25">
+                        IMG
                       </span>
                     ) : null}
                   </div>
@@ -653,7 +753,7 @@ function DailyPublisherTab({ onChanged }) {
       {report && (
         <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-xs space-y-2">
           <p className="font-bold text-emerald-300">
-            Published for {report.date}: GENERAL ({report.generalCount}/5), Total slots: {report.totalInserted}
+            Published for {report.date}: GENERAL ({report.generalCount}/5), CS_DA ({report.trackCounts?.CS_DA ?? 0}/5), EC_EE_ME ({report.trackCounts?.EC_EE_ME ?? 0}/5) • Total slots: {report.totalInserted}
           </p>
           {report.warnings?.length > 0 && (
             <ul className="text-amber-300 list-disc pl-4 space-y-0.5">
@@ -708,7 +808,7 @@ function DailyPublisherTab({ onChanged }) {
 function MocksManagerTab() {
   const [mocks, setMocks] = useState([]);
   const [selectedMockId, setSelectedMockId] = useState("");
-  const [selectedPaper, setSelectedPaper] = useState("CS");
+  const [selectedPaper, setSelectedPaper] = useState("CS_DA");
   const [bankQuestions, setBankQuestions] = useState([]);
   const [assignedIds, setAssignedIds] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -792,6 +892,11 @@ function MocksManagerTab() {
             onChange={(e) => setSelectedPaper(e.target.value)}
             className="w-full sm:w-auto max-w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2 text-xs font-mono text-teal-300"
           >
+            {GATE_TRACKS.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.code} ({t.papers.join(", ")})
+              </option>
+            ))}
             {GATE_PAPERS.map((p) => (
               <option key={p.code} value={p.code}>
                 {p.label}
