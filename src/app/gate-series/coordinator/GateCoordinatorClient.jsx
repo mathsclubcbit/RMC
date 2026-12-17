@@ -16,17 +16,20 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Share2,
   Sparkles,
   Swords,
   Trash2,
   Trophy,
 } from "lucide-react";
 import { GATE_PAPERS, GATE_TRACKS, getTodayIST } from "@/lib/gate-series/constants";
+import GateStoryGenerator from "./GateStoryGenerator";
 
 const TABS = [
   { id: "stats", label: "Overview & Stats", icon: BarChart3 },
   { id: "bank", label: "Question Bank", icon: Database },
   { id: "daily", label: "Daily 5+5 Publisher", icon: CalendarDays },
+  { id: "story", label: "Daily Story Card", icon: Share2 },
   { id: "mocks", label: "3 Mock Tests", icon: Swords },
   { id: "leaderboard", label: "Leaderboard", icon: Trophy },
 ];
@@ -34,6 +37,7 @@ const TABS = [
 export default function GateCoordinatorClient() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("stats");
+  const [storyDate, setStoryDate] = useState(getTodayIST());
   const [stats, setStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
 
@@ -117,7 +121,16 @@ export default function GateCoordinatorClient() {
 
       {activeTab === "stats" && <OverviewTab stats={stats} loading={loadingStats} />}
       {activeTab === "bank" && <QuestionBankTab onChanged={loadStats} />}
-      {activeTab === "daily" && <DailyPublisherTab onChanged={loadStats} />}
+      {activeTab === "daily" && (
+        <DailyPublisherTab
+          onChanged={loadStats}
+          onOpenStory={(d) => {
+            setStoryDate(d);
+            setActiveTab("story");
+          }}
+        />
+      )}
+      {activeTab === "story" && <GateStoryGenerator initialDate={storyDate} />}
       {activeTab === "mocks" && <MocksManagerTab />}
       {activeTab === "leaderboard" && <LeaderboardTab leaderboard={stats?.leaderboard || []} />}
     </div>
@@ -672,12 +685,20 @@ function QuestionBankTab({ onChanged }) {
   );
 }
 
-function DailyPublisherTab({ onChanged }) {
+function DailyPublisherTab({ onChanged, onOpenStory }) {
   const [date, setDate] = useState(getTodayIST());
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [report, setReport] = useState(null);
+
+  // Manual search & selection state
+  const [manualScope, setManualScope] = useState("GENERAL");
+  const [manualSearch, setManualSearch] = useState("");
+  const [bankResults, setBankResults] = useState([]);
+  const [loadingBank, setLoadingBank] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [savingManual, setSavingManual] = useState(false);
 
   const loadDaily = useCallback(async () => {
     setLoading(true);
@@ -693,6 +714,73 @@ function DailyPublisherTab({ onChanged }) {
   useEffect(() => {
     loadDaily();
   }, [loadDaily]);
+
+  // Sync manual selection with currently published slots for (date, manualScope)
+  useEffect(() => {
+    const existing = items
+      .filter((i) => i.paper_code === manualScope && i.question?.id)
+      .sort((a, b) => a.slot_order - b.slot_order)
+      .map((i) => i.question.id);
+    setSelectedIds(existing);
+  }, [items, manualScope]);
+
+  const loadBankForManual = useCallback(async () => {
+    setLoadingBank(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("paper", manualScope);
+      if (manualSearch.trim()) params.set("search", manualSearch.trim());
+      const res = await fetch(`/api/gate-series/coordinator/questions?${params.toString()}`);
+      const data = await res.json();
+      if (res.ok) setBankResults(data.questions || []);
+    } finally {
+      setLoadingBank(false);
+    }
+  }, [manualScope, manualSearch]);
+
+  useEffect(() => {
+    loadBankForManual();
+  }, [loadBankForManual]);
+
+  const toggleManualId = (qid) => {
+    setSelectedIds((prev) => {
+      if (prev.includes(qid)) return prev.filter((id) => id !== qid);
+      if (prev.length >= 5) {
+        toast.error("Maximum 5 questions per scope for a daily set.");
+        return prev;
+      }
+      return [...prev, qid];
+    });
+  };
+
+  const handleSaveManual = async () => {
+    if (selectedIds.length === 0) {
+      toast.error("Select at least 1 question first.");
+      return;
+    }
+    setSavingManual(true);
+    try {
+      const res = await fetch("/api/gate-series/coordinator/daily", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "manual",
+          date,
+          scope: manualScope,
+          questionIds: selectedIds,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save manual daily questions");
+      toast.success(`Published ${data.manual.count} ${manualScope} questions for ${date}`);
+      loadDaily();
+      onChanged?.();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSavingManual(false);
+    }
+  };
 
   const handleOneClickPublish = async () => {
     setPublishing(true);
@@ -765,10 +853,127 @@ function DailyPublisherTab({ onChanged }) {
         </div>
       )}
 
+      {/* Manual Search & Selection */}
+      <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-white">
+              Manual Selection (Search & Assign up to 5 per Scope)
+            </h3>
+            <p className="text-xs text-white/55 mt-0.5">
+              Search and hand-pick Aptitude (GENERAL) or paper/track questions for {date}. Replaces only the selected scope.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={manualScope}
+              onChange={(e) => setManualScope(e.target.value)}
+              className="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs text-white"
+            >
+              <option value="GENERAL">GENERAL (Aptitude)</option>
+              {GATE_TRACKS.map((t) => (
+                <option key={t.code} value={t.code}>
+                  {t.code} — {t.label}
+                </option>
+              ))}
+              {GATE_PAPERS.map((p) => (
+                <option key={p.code} value={p.code}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleSaveManual}
+              disabled={savingManual || selectedIds.length === 0}
+              className="px-4 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-black font-bold text-xs flex items-center gap-2 transition disabled:opacity-50"
+            >
+              {savingManual && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              Publish {manualScope} ({selectedIds.length}/5)
+            </button>
+          </div>
+        </div>
+
+        <div className="relative">
+          <Search className="w-4 h-4 text-white/35 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={manualSearch}
+            onChange={(e) => setManualSearch(e.target.value)}
+            placeholder={`Search ${manualScope} questions by text, subject, or category...`}
+            className="w-full bg-black/50 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs text-white"
+          />
+        </div>
+
+        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          {loadingBank ? (
+            <p className="text-xs text-white/40 py-4 text-center">Loading bank...</p>
+          ) : bankResults.length === 0 ? (
+            <p className="text-xs text-white/40 py-4 text-center">
+              No {manualScope} questions match your search.
+            </p>
+          ) : (
+            bankResults.map((q) => {
+              const slotIndex = selectedIds.indexOf(q.id);
+              const checked = slotIndex >= 0;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => toggleManualId(q.id)}
+                  className={`w-full text-left p-3 rounded-xl border transition flex items-start gap-3 ${
+                    checked
+                      ? "bg-teal-500/10 border-teal-400/40"
+                      : "bg-black/40 border-white/10 hover:border-white/20"
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-mono ${
+                      checked
+                        ? "bg-teal-400 border-teal-400 text-black font-bold"
+                        : "border-white/25 text-white/40"
+                    }`}
+                  >
+                    {checked ? slotIndex + 1 : ""}
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                      <span className="text-teal-300">{q.subject}</span>
+                      {q.category ? (
+                        <span className="px-1.5 py-0.5 rounded bg-white/10 text-white/80">
+                          {q.category}
+                        </span>
+                      ) : null}
+                      {q.image_url ? (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                          IMG
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-white/90 line-clamp-2">{q.question}</p>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
       <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-6 space-y-3">
-        <h3 className="text-sm font-bold text-white">
-          Published Questions for {date} ({items.length} slots)
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-white">
+            Published Questions for {date} ({items.length} slots)
+          </h3>
+          {items.some((i) => i.paper_code === "GENERAL") && (
+            <button
+              type="button"
+              onClick={() => onOpenStory?.(date)}
+              className="px-3.5 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Open Aptitude Story Card
+            </button>
+          )}
+        </div>
         {loading ? (
           <p className="text-xs text-white/40 py-4">Loading...</p>
         ) : items.length === 0 ? (
