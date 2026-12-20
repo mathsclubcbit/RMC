@@ -15,6 +15,10 @@ import TicketDownloadButton from '../../TicketDownloadButton';
  * }} props
  */
 export default function SuccessView({ event, registrationId, qrCodeUrl }) {
+    const isOnlineSeminar =
+        event?.eventType?.toLowerCase() === 'seminar' &&
+        event?.venueType?.toLowerCase() === 'online';
+
     return (
         <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
@@ -39,24 +43,32 @@ export default function SuccessView({ event, registrationId, qrCodeUrl }) {
                 REGISTRATION PROTOCOL <span className="text-teal/60">COMPLETE</span>
             </p>
 
-            <div className="relative group mb-10">
-                <div className="absolute -inset-4 bg-teal/5 rounded-[3rem] blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
-                <div className="glass-luxury p-10 rounded-[2.5rem] border border-white/10 shadow-[0_30px_60px_rgba(0,0,0,0.5)] relative overflow-hidden">
-                    <div className="grain-overlay opacity-[0.03]" />
-                    {qrCodeUrl && (
-                        <div className="p-4 bg-white rounded-2xl relative z-10 shadow-2xl">
-                            <Image
-                                src={qrCodeUrl}
-                                alt="QR"
-                                width={180}
-                                height={180}
-                                className="rounded-lg"
-                                unoptimized
-                            />
-                        </div>
-                    )}
+            {!isOnlineSeminar && (
+                <div className="relative group mb-10">
+                    <div className="absolute -inset-4 bg-teal/5 rounded-[3rem] blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+                    <div className="glass-luxury p-10 rounded-[2.5rem] border border-white/10 shadow-[0_30px_60px_rgba(0,0,0,0.5)] relative overflow-hidden">
+                        <div className="grain-overlay opacity-[0.03]" />
+                        {qrCodeUrl && (
+                            <div className="p-4 bg-white rounded-2xl relative z-10 shadow-2xl">
+                                <Image
+                                    src={qrCodeUrl}
+                                    alt="QR"
+                                    width={180}
+                                    height={180}
+                                    className="rounded-lg"
+                                    unoptimized
+                                />
+                            </div>
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
+
+            {isOnlineSeminar && (
+                <p className="text-sm text-white/60 max-w-sm mb-8 leading-relaxed">
+                    Your seat is confirmed! Session joining details will be sent to your registered email.
+                </p>
+            )}
 
             <div className="relative mb-12 group/id">
                 <div className="bracket-tl opacity-40" />
@@ -64,7 +76,8 @@ export default function SuccessView({ event, registrationId, qrCodeUrl }) {
                 <div className="bracket-bl opacity-40" />
                 <div className="bracket-br opacity-40" />
                 <p className="text-[10px] text-white/30 font-mono tracking-[0.4em] bg-white/[0.02] px-10 py-3 rounded-full uppercase">
-                    Artifact ID: <span className="text-teal font-black">{registrationId}</span>
+                    {isOnlineSeminar ? 'Registration ID:' : 'Artifact ID:'}{' '}
+                    <span className="text-teal font-black">{registrationId}</span>
                 </p>
             </div>
 
@@ -78,11 +91,13 @@ export default function SuccessView({ event, registrationId, qrCodeUrl }) {
                             <div className="absolute inset-0 bg-white/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
                             START QUIZ
                         </Link>
-                        <TicketDownloadButton
-                            event={event}
-                            ticketCode={registrationId}
-                            qrCodeUrl={qrCodeUrl}
-                        />
+                        {!isOnlineSeminar && (
+                            <TicketDownloadButton
+                                event={event}
+                                ticketCode={registrationId}
+                                qrCodeUrl={qrCodeUrl}
+                            />
+                        )}
                     </>
                 ) : (
                     <>
@@ -100,11 +115,13 @@ export default function SuccessView({ event, registrationId, qrCodeUrl }) {
                                 Secure Nexus Access
                             </a>
                         )}
-                        <TicketDownloadButton
-                            event={event}
-                            ticketCode={registrationId}
-                            qrCodeUrl={qrCodeUrl}
-                        />
+                        {!isOnlineSeminar && (
+                            <TicketDownloadButton
+                                event={event}
+                                ticketCode={registrationId}
+                                qrCodeUrl={qrCodeUrl}
+                            />
+                        )}
                         <Link
                             href="/events"
                             className="px-8 py-5 bg-white/[0.02] border border-white/5 text-white/30 text-[10px] font-black uppercase tracking-[0.3em] rounded-2xl hover:bg-white/5 hover:text-white transition-all text-center mt-2 group relative overflow-hidden"

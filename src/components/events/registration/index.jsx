@@ -133,14 +133,22 @@ export default function RegistrationClient({ eventId }) {
      */
     const isQuiz = event?.eventType === 'Quiz';
 
+    // Computed values
+    const amountToPay = useMemo(() =>
+        computeAmountForTeamSize(currentTeamSize),
+        [computeAmountForTeamSize, currentTeamSize]
+    );
+
+    const skipPayment = isQuiz || amountToPay <= 0;
+
     const getStepType = useCallback((step) => {
         let steps = ['personal', 'team'];
         if (hasTimeSlots) steps.splice(1, 0, 'timeslot');
         if (isHackathonOrIdeathon) steps.push('submission');
-        if (!isQuiz) steps.push('payment');
+        if (!skipPayment) steps.push('payment');
         
         return steps[step - 1] || null;
-    }, [hasTimeSlots, isHackathonOrIdeathon, isQuiz]);
+    }, [hasTimeSlots, isHackathonOrIdeathon, skipPayment]);
 
     const isLastStep = useMemo(() => {
         // Find the highest step number that is valid
@@ -155,12 +163,6 @@ export default function RegistrationClient({ eventId }) {
     }, [currentStep, getStepType, requiresTeamStep]);
 
     // Event Highlights Banner - Removed in favor of new Info Grid
-
-    // Computed values
-    const amountToPay = useMemo(() =>
-        computeAmountForTeamSize(currentTeamSize),
-        [computeAmountForTeamSize, currentTeamSize]
-    );
 
     const hasPricingTierForCurrentTeamSize = useMemo(() =>
         hasPricingTierForTeamSize(currentTeamSize),
@@ -469,10 +471,20 @@ export default function RegistrationClient({ eventId }) {
                         </div>
 
                         {/* Info Grid */}
-                        <div className="grid grid-cols-2 gap-4 mb-12">
+                        <div className="grid grid-cols-2 gap-4 mb-8">
                             <MetricWrapper icon={Calendar} label="Date" value={event.date} />
                             <MetricWrapper icon={Clock} label="Type" value={event.eventType} />
                         </div>
+
+                        {/* Description */}
+                        {event.description && (
+                            <div className="mb-10">
+                                <h3 className="text-sm font-bold text-zinc-200 uppercase tracking-widest mb-3">About</h3>
+                                <p className="text-sm text-zinc-400 leading-relaxed whitespace-pre-line">
+                                    {event.description}
+                                </p>
+                            </div>
+                        )}
 
 
                         {/* Rules */}
@@ -557,6 +569,7 @@ export default function RegistrationClient({ eventId }) {
                                                 requiresTeamStep={requiresTeamStep}
                                                 hasTimeSlots={hasTimeSlots}
                                                 isQuiz={isQuiz}
+                                                skipPayment={skipPayment}
                                             />
                                         </div>
 

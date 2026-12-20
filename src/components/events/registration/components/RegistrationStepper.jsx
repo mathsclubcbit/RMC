@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
  * RegistrationStepper - "Tactical Segment" Design
  * A clean, segmented progress bar with clear typographical hierarchy.
  */
-function RegistrationStepper({ currentStep, isHackathonOrIdeathon, requiresTeamStep, hasTimeSlots, isQuiz }) {
+function RegistrationStepper({ currentStep, isHackathonOrIdeathon, requiresTeamStep, hasTimeSlots, isQuiz, skipPayment }) {
     // 1. Determine base steps
     let baseSteps;
     if (isHackathonOrIdeathon) {
@@ -34,7 +34,7 @@ function RegistrationStepper({ currentStep, isHackathonOrIdeathon, requiresTeamS
     const validSteps = baseSteps.filter(step => {
         const label = getStepLabel(step);
         if (label === 'Team' && !requiresTeamStep) return false;
-        if (label === 'Payment' && isQuiz) return false;
+        if (label === 'Payment' && (isQuiz || skipPayment)) return false;
         return true;
     });
 

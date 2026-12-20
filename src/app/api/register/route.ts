@@ -313,20 +313,22 @@ export async function POST(req: NextRequest) {
         }
 
         // --- 4. Duplicate Check (Supabase) ---
-        // We check Supabase for duplicates as primary source of truth.
-        const { data: existingUTR } = await supabase
-            .from('registrations')
-            .select('id')
-            .eq('utr_id', normalizedUTR)
-            .single();
+        // Only check UTR uniqueness when a UTR was actually provided (paid events).
+        if (normalizedUTR) {
+            const { data: existingUTR } = await supabase
+                .from('registrations')
+                .select('id')
+                .eq('utr_id', normalizedUTR)
+                .single();
 
-        if (existingUTR) {
-            return NextResponse.json({ error: 'UTR_ALREADY_USED', message: 'This UTR ID has already been submitted.' }, { status: 409 });
+            if (existingUTR) {
+                return NextResponse.json({ error: 'UTR_ALREADY_USED', message: 'This UTR ID has already been submitted.' }, { status: 409 });
+            }
         }
 
         // --- 5. File Uploads ---
         // Screenshot -> Cloudinary (image), PPT/Abstract -> Supabase Storage (document)
-        const screenshotUrl = await uploadToCloudinary(screenshot);
+        const screenshotUrl = screenshot ? await uploadToCloudinary(screenshot) : '';
 
         let pptUrl = '';
         if (isHackathonOrIdeathon && pptFile) {
@@ -359,8 +361,8 @@ export async function POST(req: NextRequest) {
             team_members: teamMembers,
             team_size: computedTeamSize,
             amount: expectedAmount,
-            utr_id: normalizedUTR,
-            screenshot_url: screenshotUrl,
+            utr_id: normalizedUTR || `FREE-${registrationId}`,
+            screenshot_url: screenshotUrl || null,
             abstract: abstract || null,
             ppt_url: pptUrl || null,
             time_slot: selectedTimeSlot?.trim() || null,
